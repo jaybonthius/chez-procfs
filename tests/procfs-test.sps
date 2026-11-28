@@ -27,6 +27,21 @@
   (check-equal? 0.5 (cpu-times-usage (times 0 0 10 0) (times 100 100 0 0)))
   (check-equal? #f (cpu-times-usage (times 5 5 5 0) (times 5 5 5 0))))
 
+(test "each mode's share of the time that passed, with the total usage divides by, so the shares sum to 1"
+  (check-equal? '((user . 0.5) (nice . 0.0) (system . 0.0) (idle . 0.5) (iowait . 0.0) (irq . 0.0) (softirq . 0.0)
+                  (steal . 0.0))
+    (cpu-times-shares (times 0 0 10 0) (times 100 100 0 0)))
+  (check-equal? #f (cpu-times-shares (times 5 5 5 0) (times 5 5 5 0)))
+  (check-equal? '(user . 1.0) (car (cpu-times-shares (times 0 0 0 0) (times 50 0 0 50))))
+  (let ([all (procfs-cpu-times fixture)])
+    (check-compare (lambda (a b) (< (abs (- a b)) 1e-12)) 1.0
+      (apply + (map cdr (cpu-times-shares (car all) (car (procfs-cpu-times (make-procfs "tests/fixtures/old-kernel"))))))))
+  (check-raises assertion-violation? (cpu-times-shares 'before (times 0 0 0 0))))
+
+(test "a malformed number names the reader that met it"
+  (check-equal? 'procfs-loadavg
+    (guard (c [(error? c) (condition-who c)]) (procfs-loadavg (make-procfs "tests/fixtures/malformed")))))
+
 (test "guest time is inside user time, so it is not counted twice"
   (check-equal? 1.0 (cpu-times-usage (times 0 0 0 0) (times 50 0 0 50))))
 

@@ -15,13 +15,14 @@ Linux's `/proc` for Chez Scheme 10.4.1, parsed into records in base units: bytes
 (procfs-process-stat fs 999999)                         ; #f
 ```
 
-Every reader takes the handle first and returns `#f` when its file is absent, as when the process has ended. One that is refused raises `&i/o-file-protection`, any other failure `&i/o-filename`, and a bad argument `&assertion`. Times are exact seconds, sizes exact bytes and ratios exact; only `cpu-times-usage` returns a flonum.
+Every reader takes the handle first and returns `#f` when its file is absent, as when the process has ended. One that is refused raises `&i/o-file-protection`, any other failure `&i/o-filename`, and a bad argument `&assertion`. Times are exact seconds, sizes exact bytes and ratios exact; only `cpu-times-usage` and `cpu-times-shares` return flonums. A malformed number raises an error naming the reader.
 
 | Form | What it reads and returns |
 |---|---|
 | `(make-procfs)`, `(make-procfs root)`, `procfs?`, `procfs-root` | a handle on `/proc`, or on `root`, which must name a directory |
 | `(procfs-cpu-times fs)` | `stat`: `cpu-times` records, the whole machine's first (`cpu-times-cpu` is `#f`), then one per online processor: `-user`, `-nice`, `-system`, `-idle`, `-iowait`, `-irq`, `-softirq`, `-steal`, `-guest`, `-guest-nice` in seconds. `make-cpu-times` builds one |
 | `(cpu-times-usage before after)` | the busy share of the time between two readings, a flonum, or `#f` when no time passed. `guest` is already in `user`; a field that went down, as `iowait` may, counts as no time |
+| `(cpu-times-shares before after)` | each mode's share of the time between two readings, `((user . r) (nice . r) (system . r) (idle . r) (iowait . r) (irq . r) (softirq . r) (steal . r))` as flonums that sum to 1, with the total and the rules `cpu-times-usage` uses; `#f` when no time passed |
 | `(procfs-kernel-stat fs)` | `stat`: `kernel-stat-context-switches`, `-forks`, `-running`, `-blocked`, and `-boot-time` in seconds since the epoch |
 | `(procfs-meminfo fs)`, `(procfs-vmstat fs)` | `meminfo` and `vmstat` as association lists of symbols such as `mem-total` and `huge-pages-total`; values in kB become bytes |
 | `(procfs-swaps fs)` | `swaps`: `swap-file`, `-type`, `-size`, `-used` (bytes), `-priority` |

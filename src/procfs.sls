@@ -124,7 +124,6 @@
         [(and (fx< start end) (char-whitespace? (string-ref s (fx- end 1)))) (loop start (fx- end 1))]
         [else (substring s start end)])))
 
-  ;; "MemTotal" and "HugePages_Total" read as mem-total and huge-pages-total.
   (define (key->symbol key)
     (let ([out (open-output-string)] [n (string-length key)])
       (let loop ([i 0] [after-lower? #f])
@@ -142,7 +141,7 @@
               [else (write-char c out) (loop (fx+ i 1) (char-lower-case? c))]))))
       (string->symbol (get-output-string out))))
 
-  ;; Each line is "Key: value", the separator the first colon.
+  ;; A value may hold a colon, so a line splits at its first.
   (define (key-lines text)
     (fold-right
       (lambda (line acc)
@@ -162,8 +161,8 @@
       (and (fx= (length parts) 2) (string=? (cadr parts) "kB") (decimal-integer? (car parts))
            (* 1024 (string->number (car parts))))))
 
-  ;; A value "N kB" is bytes and a decimal integer a number; any other
-  ;; value, a leading zero's octal included, stays text.
+  ;; Umask is written in octal with a leading zero, so a number written
+  ;; with one stays text.
   (define (key-value s)
     (cond
       [(kibibyte-value s)]
